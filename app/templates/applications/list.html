@@ -1,0 +1,95 @@
+{# app/templates/applications/list.html #}
+{% extends "base.html" %}
+
+{% block title %}Applications{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">Applications</h1>
+    <a href="/applications/new"
+       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
+      + New Application
+    </a>
+  </div>
+
+  {% if applications %}
+  <div class="overflow-x-auto bg-white shadow rounded-lg">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Company</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Applied</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Last Activity</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Match</th>
+          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Link</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        {% for item in applications %}
+        <tr class="{% if item.is_stale %}bg-red-50{% else %}hover:bg-gray-50{% endif %}">
+          <td class="px-4 py-3">
+            <a href="/applications/{{ item.app.id }}" class="text-indigo-600 hover:underline font-medium">
+              {{ item.app.company }}
+            </a>
+          </td>
+          <td class="px-4 py-3 text-sm text-gray-700">{{ item.app.role }}</td>
+          <td class="px-4 py-3" id="status-badge-{{ item.app.id }}">
+            <select
+              hx-post="/applications/{{ item.app.id }}/status"
+              hx-target="#status-badge-{{ item.app.id }}"
+              hx-swap="outerHTML"
+              name="status"
+              class="text-xs font-semibold rounded-full px-2 py-1 border-0 bg-{{ item.status_color }}-100 text-{{ item.status_color }}-800 cursor-pointer">
+              {% for s in statuses %}
+              <option value="{{ s.value }}" {% if s == item.app.status %}selected{% endif %}>
+                {{ s.value | capitalize }}
+              </option>
+              {% endfor %}
+            </select>
+          </td>
+          <td class="px-4 py-3 text-sm text-gray-600">
+            {{ item.app.applied_date.strftime('%Y-%m-%d') if item.app.applied_date else '—' }}
+          </td>
+          <td class="px-4 py-3 text-sm {% if item.is_stale %}text-red-600 font-semibold{% else %}text-gray-600{% endif %}">
+            {% if item.days_since_activity is not none %}
+              {{ item.days_since_activity }}d ago
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-sm">
+            {% if item.app.match_pct is not none %}
+              <span class="{% if item.app.match_pct >= 70 %}text-green-700{% elif item.app.match_pct >= 40 %}text-amber-600{% else %}text-red-600{% endif %} font-semibold">
+                {{ item.app.match_pct }}%
+              </span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-sm">
+            {% if item.app.job_url %}
+              <a href="{{ item.app.job_url }}" target="_blank" rel="noopener"
+                 class="text-indigo-500 hover:underline">View</a>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-12 bg-white shadow rounded-lg">
+    <p class="text-gray-500 mb-4">No applications yet.</p>
+    <a href="/applications/new"
+       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
+      Create your first application
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

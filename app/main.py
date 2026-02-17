@@ -28,6 +28,11 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # Jinja2 templates
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+app.state.templates = templates
+
+# Register routers
+from app.routes.applications import router as applications_router
+app.include_router(applications_router)
 
 
 @app.get("/")
