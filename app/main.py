@@ -31,6 +31,11 @@ UPLOADS_DIR = APP_DIR.parent / "data" / "uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
+# Mount generated CV files for serving
+GENERATED_DIR = APP_DIR.parent / "data" / "generated"
+GENERATED_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/data/generated", StaticFiles(directory=str(GENERATED_DIR)), name="generated")
+
 # Jinja2 templates
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.state.templates = templates

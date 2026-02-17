@@ -1,0 +1,64 @@
+<div id="experience-panel">
+  <h3 class="text-lg font-semibold mb-3">Experiences</h3>
+
+  {% for exp in experiences %}
+  <div class="mb-3 border rounded bg-white" id="exp-{{ exp.id }}">
+    <button type="button"
+            onclick="this.nextElementSibling.classList.toggle('hidden')"
+            class="w-full text-left px-4 py-3 font-medium hover:bg-gray-50 flex items-center justify-between">
+      <span>{{ exp.role }} @ {{ exp.company }}</span>
+      <span class="text-xs px-2 py-0.5 rounded
+        {% if exp.id|string in overrides %}bg-blue-100 text-blue-700{% else %}bg-gray-100 text-gray-500{% endif %}">
+        {% if exp.id|string in overrides %}customized{% else %}using defaults{% endif %}
+      </span>
+    </button>
+    <div class="hidden px-4 pb-4 pt-2 border-t">
+      <form hx-post="/cv-variants/{{ variant.id }}/experiences/{{ exp.id }}/bullets"
+            hx-target="#exp-{{ exp.id }}"
+            hx-swap="outerHTML"
+            hx-select="#exp-{{ exp.id }}">
+        <div id="bullets-{{ exp.id }}" class="space-y-2">
+          {% set bullets = overrides.get(exp.id|string, exp.default_bullets) %}
+          {% for bullet in bullets %}
+          <div class="flex items-center gap-2">
+            <input type="text" name="bullet" value="{{ bullet }}"
+                   class="flex-1 rounded border border-gray-300 text-sm px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500">
+            <button type="button" onclick="this.parentElement.remove()"
+                    class="text-red-400 hover:text-red-600 text-sm">&times;</button>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="mt-2 flex items-center gap-3">
+          <button type="button"
+                  onclick="addBulletInput('bullets-{{ exp.id }}')"
+                  class="text-sm text-blue-600 hover:text-blue-800">+ Add bullet</button>
+          <button type="submit"
+                  class="text-sm bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Save bullets</button>
+          <button type="button"
+                  hx-post="/cv-variants/{{ variant.id }}/experiences/{{ exp.id }}/bullets?reset=1"
+                  hx-target="#exp-{{ exp.id }}"
+                  hx-swap="outerHTML"
+                  hx-select="#exp-{{ exp.id }}"
+                  class="text-sm text-gray-500 hover:text-gray-700">Reset to defaults</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+
+  <script>
+    function addBulletInput(containerId) {
+      const container = document.getElementById(containerId);
+      const div = document.createElement('div');
+      div.className = 'flex items-center gap-2';
+      div.innerHTML = `
+        <input type="text" name="bullet" value=""
+               class="flex-1 rounded border border-gray-300 text-sm px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500">
+        <button type="button" onclick="this.parentElement.remove()"
+                class="text-red-400 hover:text-red-600 text-sm">&times;</button>
+      `;
+      container.appendChild(div);
+      div.querySelector('input').focus();
+    }
+  </script>
+</div>

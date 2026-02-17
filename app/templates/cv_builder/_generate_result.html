@@ -1,0 +1,19 @@
+<div class="mt-4 p-4 rounded border
+  {% if success %}bg-green-50 border-green-200{% else %}bg-red-50 border-red-200{% endif %}">
+  {% if success %}
+  <p class="text-green-800 font-medium mb-2">PDF generated successfully.</p>
+  <div class="flex items-center gap-3">
+    <a href="/data/generated/{{ pdf_filename }}" target="_blank"
+       class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm font-medium">
+      View PDF
+    </a>
+    <a href="/data/generated/{{ tex_filename }}" target="_blank"
+       class="text-gray-500 hover:text-gray-700 text-sm">
+      View .tex source
+    </a>
+  </div>
+  {% else %}
+  <p class="text-red-800 font-medium mb-2">PDF generation failed.</p>
+  <pre class="text-xs text-red-700 bg-red-100 p-2 rounded overflow-x-auto mt-1">{{ log }}</pre>
+  {% endif %}
+</div>

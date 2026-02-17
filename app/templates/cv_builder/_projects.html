@@ -1,0 +1,35 @@
+<div id="projects-panel">
+  <h3 class="text-lg font-semibold mb-3">Projects</h3>
+
+  <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2">Highlights</h4>
+  {% for project in highlight_projects %}
+  <label class="flex items-center gap-2 mb-2 p-2 bg-white rounded border hover:bg-gray-50 cursor-pointer">
+    <input type="checkbox" name="project_ids" value="{{ project.id }}"
+           {% if project.id in included_ids %}checked{% endif %}
+           hx-post="/cv-variants/{{ variant.id }}/projects"
+           hx-trigger="change"
+           hx-include="#projects-panel [name='project_ids']"
+           hx-target="#projects-panel"
+           hx-swap="outerHTML"
+           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+    <span class="font-medium">{{ project.name }}</span>
+    <span class="text-xs text-gray-400 ml-auto">{{ project.tech }}</span>
+  </label>
+  {% endfor %}
+
+  <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2 mt-4">Other Projects</h4>
+  {% for project in other_projects %}
+  <label class="flex items-center gap-2 mb-2 p-2 bg-white rounded border hover:bg-gray-50 cursor-pointer">
+    <input type="checkbox" name="project_ids" value="{{ project.id }}"
+           {% if project.id in included_ids %}checked{% endif %}
+           hx-post="/cv-variants/{{ variant.id }}/projects"
+           hx-trigger="change"
+           hx-include="#projects-panel [name='project_ids']"
+           hx-target="#projects-panel"
+           hx-swap="outerHTML"
+           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+    <span class="font-medium">{{ project.name }}</span>
+    <span class="text-xs text-gray-400 ml-auto">{{ project.tech }}</span>
+  </label>
+  {% endfor %}
+</div>

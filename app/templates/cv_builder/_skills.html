@@ -1,0 +1,48 @@
+<div id="skills-panel">
+  <h3 class="text-lg font-semibold mb-3">Skills</h3>
+
+  <form hx-post="/cv-variants/{{ variant.id }}/skills"
+        hx-target="#skills-panel"
+        hx-swap="outerHTML">
+    {% for category, skill_list in skills.items() %}
+    <div class="mb-4 p-3 bg-white rounded border">
+      <h4 class="font-medium text-sm text-gray-700 mb-2">{{ category }}</h4>
+      <div class="flex flex-wrap gap-1.5 mb-2" id="skills-tags-{{ loop.index }}">
+        {% for skill in skill_list %}
+        <span class="inline-flex items-center gap-1 bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full">
+          {{ skill }}
+          <input type="hidden" name="skill__{{ category }}" value="{{ skill }}">
+          <button type="button" onclick="this.parentElement.remove()"
+                  class="text-gray-400 hover:text-red-500">&times;</button>
+        </span>
+        {% endfor %}
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="text" id="new-skill-{{ loop.index }}" placeholder="New skill..."
+               class="text-sm rounded border border-gray-300 px-2 py-1 flex-1 focus:ring-blue-500 focus:border-blue-500">
+        <button type="button"
+                onclick="addSkillTag('skills-tags-{{ loop.index }}', 'new-skill-{{ loop.index }}', '{{ category }}')"
+                class="text-sm text-blue-600 hover:text-blue-800">Add</button>
+      </div>
+    </div>
+    {% endfor %}
+
+    <button type="submit"
+            class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm">Save all skills</button>
+  </form>
+
+  <script>
+    function addSkillTag(containerId, inputId, category) {
+      const input = document.getElementById(inputId);
+      const value = input.value.trim();
+      if (!value) return;
+      const container = document.getElementById(containerId);
+      const span = document.createElement('span');
+      span.className = 'inline-flex items-center gap-1 bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full';
+      span.innerHTML = `${value}<input type="hidden" name="skill__${category}" value="${value}"><button type="button" onclick="this.parentElement.remove()" class="text-gray-400 hover:text-red-500">&times;</button>`;
+      container.appendChild(span);
+      input.value = '';
+      input.focus();
+    }
+  </script>
+</div>
