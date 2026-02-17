@@ -8,6 +8,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from markupsafe import escape
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -332,5 +333,5 @@ def update_variant_summary(
         f'<textarea name="summary" rows="4"'
         f' class="w-full rounded border border-gray-300 text-sm'
         f' focus:ring-blue-500 focus:border-blue-500">'
-        f'{variant.summary}</textarea>'
+        f'{escape(variant.summary or "")}</textarea>'
     )
