@@ -20,7 +20,7 @@ def _get_ghosting_threshold(db: Session) -> int:
     """Read ghosting threshold from Settings table if it exists, else use default."""
     try:
         from app.models import Settings
-        setting = db.query(Settings).filter_by(key="ghosting_threshold").first()
+        setting = db.query(Settings).filter_by(key="ghosting_threshold_days").first()
         if setting:
             return int(setting.value)
     except Exception:
