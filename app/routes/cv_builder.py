@@ -311,3 +311,26 @@ def generate(
             "pdf_filename": pdf_filename,
         },
     )
+
+
+@router.post("/cv-variants/{variant_id}/summary", response_class=HTMLResponse)
+def update_variant_summary(
+    variant_id: int,
+    request: Request,
+    summary: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    variant = db.query(CVVariant).filter(CVVariant.id == variant_id).first()
+    if not variant:
+        raise HTTPException(status_code=404, detail="CV variant not found")
+
+    variant.summary = summary
+    db.commit()
+    db.refresh(variant)
+
+    return HTMLResponse(
+        f'<textarea name="summary" rows="4"'
+        f' class="w-full rounded border border-gray-300 text-sm'
+        f' focus:ring-blue-500 focus:border-blue-500">'
+        f'{variant.summary}</textarea>'
+    )

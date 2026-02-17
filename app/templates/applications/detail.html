@@ -142,19 +142,42 @@
           <p class="text-sm text-gray-400">No cover letter linked.</p>
         {% endif %}
       </div>
+    </div>
+  </div>
 
-      {# Analyze button (placeholder) #}
-      <div class="bg-white shadow rounded-lg p-4">
-        <button disabled
-                class="w-full px-4 py-2 text-sm font-medium text-white bg-gray-400 rounded-md cursor-not-allowed">
-          Analyze with Claude (coming soon)
+  <!-- Claude Analysis Section -->
+  <div class="mt-8 bg-gray-50 border border-gray-200 rounded-xl p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold text-gray-900">Claude Analysis</h2>
+      <div class="flex items-center gap-3">
+        <div id="claude-spinner" class="htmx-indicator text-sm text-gray-500">
+          <svg class="animate-spin inline-block w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          Analyzing...
+        </div>
+        <button hx-post="/applications/{{ application.id }}/analyze"
+                hx-target="#claude-panel"
+                hx-swap="innerHTML"
+                hx-indicator="#claude-spinner"
+                class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-purple-600 border border-transparent rounded-lg hover:bg-purple-700">
+          Analyze with Claude
         </button>
       </div>
+    </div>
+    <div id="claude-panel">
+      {% if application.match_pct is not none %}
+        {% set result = {"match_pct": application.match_pct, "match_reasoning": application.match_reasoning or ""} %}
+        {% include "applications/_claude_suggestions.html" %}
+      {% else %}
+        <p class="text-gray-500 text-sm">Click "Analyze with Claude" to get job match analysis and CV suggestions.</p>
+      {% endif %}
     </div>
   </div>
 
   {# ── Communications ── #}
-  <div class="bg-white shadow rounded-lg p-4" id="communications-section"
+  <div class="bg-white shadow rounded-lg p-4 mt-8" id="communications-section"
        hx-get="/applications/{{ application.id }}/communications"
        hx-trigger="load"
        hx-swap="innerHTML">

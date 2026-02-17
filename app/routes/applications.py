@@ -8,7 +8,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Application, ApplicationStatus, Communication
+from app.services.claude_service import analyze_job
+from app.models import Application, ApplicationStatus, Communication, Experience, Project
 
 router = APIRouter()
 
@@ -333,5 +334,52 @@ async def create_communication(
         {
             "application": application,
             "communications": communications,
+        },
+    )
+
+
+@router.post("/applications/{application_id}/analyze", response_class=HTMLResponse)
+def analyze_application(application_id: int, request: Request, db: Session = Depends(get_db)):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    if not application.job_description or not application.job_description.strip():
+        raise HTTPException(status_code=400, detail="No job description to analyze")
+
+    projects = db.query(Project).all()
+    experiences = db.query(Experience).all()
+
+    cv_context = {
+        "summary": application.cv_variant.summary if application.cv_variant else "",
+        "projects": [
+            {"id": p.id, "name": p.name, "description": p.description, "tech": p.tech}
+            for p in projects
+        ],
+        "experiences": [
+            {
+                "id": e.id,
+                "company": e.company,
+                "role": e.role,
+                "bullets": e.default_bullets or [],
+            }
+            for e in experiences
+        ],
+        "skills": {},
+    }
+
+    result = analyze_job(application.job_description, cv_context)
+
+    application.match_pct = result.get("match_pct")
+    application.match_reasoning = result.get("match_reasoning")
+    db.commit()
+    db.refresh(application)
+
+    return request.app.state.templates.TemplateResponse(
+        request,
+        "applications/_claude_suggestions.html",
+        {
+            "application": application,
+            "result": result,
         },
     )
