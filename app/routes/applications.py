@@ -305,11 +305,12 @@ async def create_communication(
     if file and file.filename:
         app_upload_dir = os.path.join(UPLOAD_DIR, str(application_id))
         os.makedirs(app_upload_dir, exist_ok=True)
-        dest = os.path.join(app_upload_dir, file.filename)
+        safe_filename = os.path.basename(file.filename)
+        dest = os.path.join(app_upload_dir, safe_filename)
         with open(dest, "wb") as f:
             content = await file.read()
             f.write(content)
-        file_path = f"{application_id}/{file.filename}"
+        file_path = f"{application_id}/{safe_filename}"
 
     comm = Communication(
         application_id=application_id,
