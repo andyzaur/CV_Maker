@@ -37,9 +37,26 @@
       const value = input.value.trim();
       if (!value) return;
       const container = document.getElementById(containerId);
+
       const span = document.createElement('span');
       span.className = 'inline-flex items-center gap-1 bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full';
-      span.innerHTML = `${value}<input type="hidden" name="skill__${category}" value="${value}"><button type="button" onclick="this.parentElement.remove()" class="text-gray-400 hover:text-red-500">&times;</button>`;
+
+      const text = document.createTextNode(value);
+      span.appendChild(text);
+
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = 'skill__' + category;
+      hidden.value = value;
+      span.appendChild(hidden);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'text-gray-400 hover:text-red-500';
+      btn.textContent = '×';
+      btn.onclick = function() { this.parentElement.remove(); };
+      span.appendChild(btn);
+
       container.appendChild(span);
       input.value = '';
       input.focus();
