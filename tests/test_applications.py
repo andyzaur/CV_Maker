@@ -162,3 +162,87 @@ def test_delete_application_redirects(client, db_session):
 
     deleted = db_session.get(Application, app_id)
     assert deleted is None
+
+
+import io
+from app.models import Communication
+
+
+def test_get_communications_returns_200(client, db_session):
+    from datetime import date
+
+    app = Application(
+        company="CommCo",
+        role="Dev",
+        status=ApplicationStatus.DRAFT,
+        applied_date=date(2026, 2, 10),
+    )
+    db_session.add(app)
+    db_session.commit()
+    db_session.refresh(app)
+
+    response = client.get(f"/applications/{app.id}/communications")
+    assert response.status_code == 200
+
+
+def test_post_communication_with_file(client, db_session, tmp_path):
+    from datetime import date
+
+    app = Application(
+        company="UploadCo",
+        role="Dev",
+        status=ApplicationStatus.DRAFT,
+        applied_date=date(2026, 2, 10),
+    )
+    db_session.add(app)
+    db_session.commit()
+    db_session.refresh(app)
+
+    file_content = b"Dear Hiring Manager, I am applying..."
+    response = client.post(
+        f"/applications/{app.id}/communications",
+        data={
+            "date": "2026-02-16",
+            "subject": "Application Email",
+            "notes": "Sent initial email",
+        },
+        files={
+            "file": ("cover_letter.pdf", io.BytesIO(file_content), "application/pdf"),
+        },
+    )
+    assert response.status_code == 200
+
+    comm = db_session.query(Communication).filter_by(application_id=app.id).first()
+    assert comm is not None
+    assert comm.subject == "Application Email"
+    assert comm.file_path is not None
+    assert "cover_letter.pdf" in comm.file_path
+
+
+def test_post_communication_without_file(client, db_session):
+    from datetime import date
+
+    app = Application(
+        company="NoFileCo",
+        role="Dev",
+        status=ApplicationStatus.DRAFT,
+        applied_date=date(2026, 2, 10),
+    )
+    db_session.add(app)
+    db_session.commit()
+    db_session.refresh(app)
+
+    response = client.post(
+        f"/applications/{app.id}/communications",
+        data={
+            "date": "2026-02-16",
+            "subject": "Phone Screen",
+            "notes": "30 min call with recruiter",
+        },
+    )
+    assert response.status_code == 200
+
+    comm = db_session.query(Communication).filter_by(application_id=app.id).first()
+    assert comm is not None
+    assert comm.subject == "Phone Screen"
+    assert comm.file_path is None

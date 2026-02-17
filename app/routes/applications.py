@@ -1,13 +1,14 @@
 # app/routes/applications.py
+import os
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Application, ApplicationStatus
+from app.models import Application, ApplicationStatus, Communication
 
 router = APIRouter()
 
@@ -248,3 +249,95 @@ def delete_application(
     db.commit()
 
     return RedirectResponse(url="/applications", status_code=303)
+
+
+# ── Task 7 routes ──────────────────────────────────────────────────────────────
+
+UPLOAD_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+    "data", "uploads"
+)
+
+
+@router.get("/applications/{application_id}/communications", response_class=HTMLResponse)
+def get_communications(
+    application_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    communications = sorted(
+        application.communications, key=lambda c: c.date or date.min, reverse=True
+    )
+
+    return request.app.state.templates.TemplateResponse(
+        request,
+        "applications/_communications.html",
+        {
+            "application": application,
+            "communications": communications,
+        },
+    )
+
+
+@router.post("/applications/{application_id}/communications", response_class=HTMLResponse)
+async def create_communication(
+    application_id: int,
+    request: Request,
+    subject: str = Form(""),
+    notes: str = Form(""),
+    file: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    form_data = await request.form()
+    date_str = form_data.get("date", "")
+
+    comm_date = None
+    if date_str:
+        try:
+            comm_date = date.fromisoformat(date_str)
+        except ValueError:
+            comm_date = date.today()
+    else:
+        comm_date = date.today()
+
+    file_path = None
+    if file and file.filename:
+        app_upload_dir = os.path.join(UPLOAD_DIR, str(application_id))
+        os.makedirs(app_upload_dir, exist_ok=True)
+        dest = os.path.join(app_upload_dir, file.filename)
+        with open(dest, "wb") as f:
+            content = await file.read()
+            f.write(content)
+        file_path = f"{application_id}/{file.filename}"
+
+    comm = Communication(
+        application_id=application_id,
+        date=comm_date,
+        subject=subject.strip() or None,
+        file_path=file_path,
+        notes=notes.strip() or None,
+    )
+    db.add(comm)
+    application.last_activity_date = date.today()
+    db.commit()
+
+    communications = sorted(
+        application.communications, key=lambda c: c.date or date.min, reverse=True
+    )
+
+    return request.app.state.templates.TemplateResponse(
+        request,
+        "applications/_communications.html",
+        {
+            "application": application,
+            "communications": communications,
+        },
+    )

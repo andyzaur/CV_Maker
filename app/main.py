@@ -26,6 +26,11 @@ STATIC_DIR = APP_DIR / "static"
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+# Mount uploads for file serving
+UPLOADS_DIR = APP_DIR.parent / "data" / "uploads"
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+
 # Jinja2 templates
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.state.templates = templates
