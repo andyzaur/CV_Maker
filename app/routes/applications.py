@@ -3,7 +3,7 @@ import os
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -140,11 +140,6 @@ def create_application(
     )
 
 
-# ── Task 6 routes ──────────────────────────────────────────────────────────────
-
-from fastapi import HTTPException
-
-
 @router.get("/applications/{application_id}", response_class=HTMLResponse)
 def get_application(
     application_id: int,
@@ -250,8 +245,6 @@ def delete_application(
 
     return RedirectResponse(url="/applications", status_code=303)
 
-
-# ── Task 7 routes ──────────────────────────────────────────────────────────────
 
 UPLOAD_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
