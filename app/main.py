@@ -1,0 +1,35 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request, Depends
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+
+load_dotenv()
+
+from app.database import Base, engine, get_db
+
+# Create all tables on startup
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="CV Maker")
+
+# Paths
+APP_DIR = Path(__file__).resolve().parent
+TEMPLATES_DIR = APP_DIR / "templates"
+STATIC_DIR = APP_DIR / "static"
+
+# Mount static files
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+# Jinja2 templates
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+app.state.templates = templates
+
+
+@app.get("/")
+def dashboard(request: Request, db: Session = Depends(get_db)):
+    stats = {"total": 0, "active": 0, "ghosted": 0, "interviews": 0}
+    return templates.TemplateResponse("dashboard.html", {"request": request, "stats": stats})
