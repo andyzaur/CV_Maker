@@ -32,4 +32,4 @@ app.state.templates = templates
 @app.get("/")
 def dashboard(request: Request, db: Session = Depends(get_db)):
     stats = {"total": 0, "active": 0, "ghosted": 0, "interviews": 0}
-    return templates.TemplateResponse("dashboard.html", {"request": request, "stats": stats})
+    return templates.TemplateResponse(request, "dashboard.html", {"stats": stats})
