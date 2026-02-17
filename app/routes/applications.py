@@ -137,3 +137,114 @@ def create_application(
     return RedirectResponse(
         url=f"/applications/{application.id}", status_code=303
     )
+
+
+# ── Task 6 routes ──────────────────────────────────────────────────────────────
+
+from fastapi import HTTPException
+
+
+@router.get("/applications/{application_id}", response_class=HTMLResponse)
+def get_application(
+    application_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    status_color = STATUS_COLORS.get(application.status, "gray")
+
+    match_color = "gray"
+    if application.match_pct is not None:
+        if application.match_pct >= 70:
+            match_color = "green"
+        elif application.match_pct >= 40:
+            match_color = "amber"
+        else:
+            match_color = "red"
+
+    pipeline = ["draft", "applied", "replied", "interviewing"]
+    terminal = ["offer", "rejected", "ghosted"]
+    current_status = application.status.value
+
+    return request.app.state.templates.TemplateResponse(
+        request,
+        "applications/detail.html",
+        {
+            "application": application,
+            "statuses": list(ApplicationStatus),
+            "status_color": status_color,
+            "status_colors": STATUS_COLORS,
+            "match_color": match_color,
+            "pipeline": pipeline,
+            "terminal": terminal,
+            "current_status": current_status,
+        },
+    )
+
+
+@router.post("/applications/{application_id}/status", response_class=HTMLResponse)
+def update_application_status(
+    application_id: int,
+    request: Request,
+    status: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    try:
+        new_status = ApplicationStatus(status)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid status")
+
+    application.status = new_status
+    application.last_activity_date = date.today()
+    db.commit()
+
+    status_color = STATUS_COLORS.get(new_status, "gray")
+
+    return request.app.state.templates.TemplateResponse(
+        request,
+        "applications/_status_badge.html",
+        {
+            "application": application,
+            "statuses": list(ApplicationStatus),
+            "status_color": status_color,
+        },
+    )
+
+
+@router.post("/applications/{application_id}/notes")
+def update_application_notes(
+    application_id: int,
+    notes: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    application.notes = notes.strip() or None
+    application.last_activity_date = date.today()
+    db.commit()
+
+    return HTMLResponse(content="OK", status_code=200)
+
+
+@router.delete("/applications/{application_id}")
+def delete_application(
+    application_id: int,
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    db.delete(application)
+    db.commit()
+
+    return RedirectResponse(url="/applications", status_code=303)

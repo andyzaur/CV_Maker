@@ -1,0 +1,169 @@
+{# app/templates/applications/detail.html #}
+{% extends "base.html" %}
+
+{% block title %}{{ application.company }} — {{ application.role }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+
+  {# ── Header ── #}
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">{{ application.company }}</h1>
+      <p class="text-lg text-gray-600">{{ application.role }}</p>
+      {% if application.job_url %}
+        <a href="{{ application.job_url }}" target="_blank" rel="noopener"
+           class="text-indigo-600 hover:underline text-sm">View Job Posting &rarr;</a>
+      {% endif %}
+    </div>
+    <div class="flex items-center space-x-3">
+      {% if application.match_pct is not none %}
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-{{ match_color }}-100 text-{{ match_color }}-800"
+              title="{{ application.match_reasoning or '' }}">
+          {{ application.match_pct }}% match
+        </span>
+      {% endif %}
+      <button hx-delete="/applications/{{ application.id }}"
+              hx-confirm="Delete this application?"
+              hx-target="body"
+              class="px-3 py-1 text-sm text-red-600 border border-red-300 rounded-md hover:bg-red-50">
+        Delete
+      </button>
+    </div>
+  </div>
+
+  {# ── Status Stepper ── #}
+  <div class="mb-8 bg-white shadow rounded-lg p-4">
+    <div class="flex items-center space-x-2">
+      {% for step in pipeline %}
+        <div class="flex items-center">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold
+            {% if current_status == step %}bg-indigo-600 text-white
+            {% elif current_status in pipeline and pipeline.index(step) < pipeline.index(current_status) %}bg-indigo-200 text-indigo-800
+            {% else %}bg-gray-200 text-gray-500{% endif %}">
+            {{ loop.index }}
+          </span>
+          <span class="ml-1 text-xs {% if current_status == step %}font-bold text-indigo-700{% else %}text-gray-500{% endif %}">
+            {{ step | capitalize }}
+          </span>
+        </div>
+        {% if not loop.last %}
+          <div class="flex-1 h-0.5 bg-gray-300 mx-1"></div>
+        {% endif %}
+      {% endfor %}
+
+      <div class="flex-1 h-0.5 bg-gray-300 mx-1"></div>
+
+      {% for step in terminal %}
+        <span class="inline-flex items-center px-2 py-1 rounded text-xs
+          {% if current_status == step %}bg-{{ status_colors[application.status] }}-200 text-{{ status_colors[application.status] }}-800 font-bold
+          {% else %}bg-gray-100 text-gray-400{% endif %}">
+          {{ step | capitalize }}
+        </span>
+      {% endfor %}
+    </div>
+
+    {# Status dropdown #}
+    <div class="mt-4" id="detail-status-badge">
+      <label class="text-sm font-medium text-gray-700 mr-2">Status:</label>
+      <select
+        hx-post="/applications/{{ application.id }}/status"
+        hx-target="#detail-status-badge"
+        hx-swap="innerHTML"
+        name="status"
+        class="text-sm rounded-md border border-gray-300 px-2 py-1">
+        {% for s in statuses %}
+        <option value="{{ s.value }}" {% if s == application.status %}selected{% endif %}>
+          {{ s.value | capitalize }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  {# ── Two-column layout ── #}
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+    {# Left column (2/3) #}
+    <div class="lg:col-span-2 space-y-6">
+
+      {# Job description (collapsible) #}
+      <div class="bg-white shadow rounded-lg">
+        <button type="button"
+                onclick="document.getElementById('jd-body').classList.toggle('hidden')"
+                class="w-full px-4 py-3 text-left text-sm font-semibold text-gray-700 flex justify-between items-center">
+          Job Description
+          <span class="text-gray-400">&#9660;</span>
+        </button>
+        <div id="jd-body" class="px-4 pb-4 {% if not application.job_description %}hidden{% endif %}">
+          <pre class="whitespace-pre-wrap text-sm text-gray-600 max-h-96 overflow-y-auto">{{ application.job_description or 'No description provided.' }}</pre>
+        </div>
+      </div>
+
+      {# Notes (auto-save) #}
+      <div class="bg-white shadow rounded-lg p-4">
+        <label for="notes" class="block text-sm font-semibold text-gray-700 mb-2">Notes</label>
+        <textarea id="notes" name="notes" rows="4"
+                  hx-post="/applications/{{ application.id }}/notes"
+                  hx-trigger="blur"
+                  hx-swap="none"
+                  class="w-full rounded-md border border-gray-300 shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500">{{ application.notes or '' }}</textarea>
+        <p class="text-xs text-gray-400 mt-1">Auto-saves on blur.</p>
+      </div>
+    </div>
+
+    {# Right column (1/3) #}
+    <div class="space-y-6">
+
+      {# CV variant #}
+      <div class="bg-white shadow rounded-lg p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-2">CV Used</h3>
+        {% if application.cv_variant %}
+          <p class="text-sm text-gray-800">{{ application.cv_variant.name }}</p>
+          {% if application.cv_variant.pdf_path %}
+            <a href="/uploads/{{ application.cv_variant.pdf_path }}" target="_blank"
+               class="text-indigo-600 text-sm hover:underline">Download PDF</a>
+          {% endif %}
+          <a href="/cv-variants/{{ application.cv_variant.id }}/edit"
+             class="block mt-2 text-sm text-indigo-600 hover:underline">Edit CV</a>
+        {% else %}
+          <p class="text-sm text-gray-400">No CV linked.</p>
+          <a href="/cv-builder/new?application_id={{ application.id }}"
+             class="block mt-2 text-sm text-indigo-600 hover:underline">Create CV for this job</a>
+        {% endif %}
+      </div>
+
+      {# Cover letter #}
+      <div class="bg-white shadow rounded-lg p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-2">Cover Letter</h3>
+        {% if application.cover_letter %}
+          <p class="text-sm text-gray-800">{{ application.cover_letter.name }}</p>
+        {% else %}
+          <p class="text-sm text-gray-400">No cover letter linked.</p>
+        {% endif %}
+      </div>
+
+      {# Analyze button (placeholder) #}
+      <div class="bg-white shadow rounded-lg p-4">
+        <button disabled
+                class="w-full px-4 py-2 text-sm font-medium text-white bg-gray-400 rounded-md cursor-not-allowed">
+          Analyze with Claude (coming soon)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {# ── Communications ── #}
+  <div class="bg-white shadow rounded-lg p-4" id="communications-section"
+       hx-get="/applications/{{ application.id }}/communications"
+       hx-trigger="load"
+       hx-swap="innerHTML">
+    <p class="text-sm text-gray-400">Loading communications...</p>
+  </div>
+
+  {# ── Back link ── #}
+  <div class="mt-6">
+    <a href="/applications" class="text-sm text-indigo-600 hover:underline">&larr; Back to Applications</a>
+  </div>
+</div>
+{% endblock %}

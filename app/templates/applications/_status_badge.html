@@ -1,0 +1,15 @@
+{# app/templates/applications/_status_badge.html #}
+<td class="px-4 py-3" id="status-badge-{{ application.id }}">
+  <select
+    hx-post="/applications/{{ application.id }}/status"
+    hx-target="#status-badge-{{ application.id }}"
+    hx-swap="outerHTML"
+    name="status"
+    class="text-xs font-semibold rounded-full px-2 py-1 border-0 bg-{{ status_color }}-100 text-{{ status_color }}-800 cursor-pointer">
+    {% for s in statuses %}
+    <option value="{{ s.value }}" {% if s == application.status %}selected{% endif %}>
+      {{ s.value | capitalize }}
+    </option>
+    {% endfor %}
+  </select>
+</td>

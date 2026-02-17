@@ -69,3 +69,96 @@ def test_get_applications_lists_existing(client, db_session):
     assert response.status_code == 200
     assert b"AlphaCo" in response.content
     assert b"BetaCo" in response.content
+
+
+def test_get_application_detail_returns_200(client, db_session):
+    from datetime import date
+
+    app = Application(
+        company="DetailCo",
+        role="Tester",
+        status=ApplicationStatus.APPLIED,
+        applied_date=date(2026, 2, 10),
+    )
+    db_session.add(app)
+    db_session.commit()
+    db_session.refresh(app)
+
+    response = client.get(f"/applications/{app.id}")
+    assert response.status_code == 200
+    assert b"DetailCo" in response.content
+    assert b"Tester" in response.content
+
+
+def test_get_application_detail_404_for_missing(client):
+    response = client.get("/applications/999")
+    assert response.status_code == 404
+
+
+def test_post_application_status_updates(client, db_session):
+    from datetime import date
+
+    app = Application(
+        company="StatusCo",
+        role="Dev",
+        status=ApplicationStatus.DRAFT,
+        applied_date=date(2026, 2, 10),
+    )
+    db_session.add(app)
+    db_session.commit()
+    db_session.refresh(app)
+
+    response = client.post(
+        f"/applications/{app.id}/status",
+        data={"status": "applied"},
+    )
+    assert response.status_code == 200
+
+    db_session.refresh(app)
+    assert app.status == ApplicationStatus.APPLIED
+
+
+def test_post_application_notes_updates(client, db_session):
+    from datetime import date
+
+    app = Application(
+        company="NotesCo",
+        role="Dev",
+        status=ApplicationStatus.DRAFT,
+        applied_date=date(2026, 2, 10),
+        notes="old notes",
+    )
+    db_session.add(app)
+    db_session.commit()
+    db_session.refresh(app)
+
+    response = client.post(
+        f"/applications/{app.id}/notes",
+        data={"notes": "updated notes"},
+    )
+    assert response.status_code == 200
+
+    db_session.refresh(app)
+    assert app.notes == "updated notes"
+
+
+def test_delete_application_redirects(client, db_session):
+    from datetime import date
+
+    app = Application(
+        company="DeleteCo",
+        role="Dev",
+        status=ApplicationStatus.DRAFT,
+        applied_date=date(2026, 2, 10),
+    )
+    db_session.add(app)
+    db_session.commit()
+    db_session.refresh(app)
+    app_id = app.id
+
+    response = client.request("DELETE", f"/applications/{app_id}", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/applications"
+
+    deleted = db_session.get(Application, app_id)
+    assert deleted is None
