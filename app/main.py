@@ -39,6 +39,9 @@ app.state.templates = templates
 from app.routes.applications import router as applications_router
 app.include_router(applications_router)
 
+from app.routes.cv_builder import router as cv_builder_router
+app.include_router(cv_builder_router)
+
 
 @app.get("/")
 def dashboard(request: Request, db: Session = Depends(get_db)):

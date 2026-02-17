@@ -1,0 +1,60 @@
+{# app/templates/cv_builder/list.html #}
+{% extends "base.html" %}
+
+{% block title %}CV Variants{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">CV Variants</h1>
+    <a href="/cv-builder/new"
+       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
+      + New Variant
+    </a>
+  </div>
+
+  {% if variants %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for variant in variants %}
+    <div class="bg-white shadow rounded-lg p-5 flex flex-col justify-between">
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900 mb-1">{{ variant.name }}</h2>
+        <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full
+          {% if variant.base_template == '1-page' %}bg-blue-100 text-blue-800{% else %}bg-purple-100 text-purple-800{% endif %}">
+          {{ variant.base_template }}
+        </span>
+        <p class="text-sm text-gray-500 mt-2">
+          Created {{ variant.created_at.strftime('%Y-%m-%d') if variant.created_at else '—' }}
+        </p>
+      </div>
+      <div class="mt-4 flex space-x-3">
+        <a href="/cv-variants/{{ variant.id }}/edit"
+           class="px-3 py-1.5 text-sm font-medium text-indigo-600 border border-indigo-300 rounded-md hover:bg-indigo-50">
+          Edit
+        </a>
+        {% if variant.pdf_path %}
+        <a href="/uploads/{{ variant.pdf_path }}" target="_blank"
+           class="px-3 py-1.5 text-sm font-medium text-green-600 border border-green-300 rounded-md hover:bg-green-50">
+          Download PDF
+        </a>
+        {% else %}
+        <button disabled
+                class="px-3 py-1.5 text-sm font-medium text-gray-400 border border-gray-200 rounded-md cursor-not-allowed">
+          No PDF
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-12 bg-white shadow rounded-lg">
+    <p class="text-gray-500 mb-4">No CV variants yet.</p>
+    <a href="/cv-builder/new"
+       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
+      Create your first variant
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
