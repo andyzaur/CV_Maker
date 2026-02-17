@@ -4,6 +4,7 @@ from sqlalchemy.orm import sessionmaker
 from fastapi.testclient import TestClient
 
 from app.database import Base, get_db
+import app.models  # noqa: F401 — register models with Base for test DB
 from app.main import app
 
 SQLALCHEMY_TEST_DATABASE_URL = "sqlite://"  # in-memory

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 load_dotenv()
 
 from app.database import Base, engine, get_db
+import app.models  # noqa: F401 — ensure models are registered with Base
 
 # Create all tables on startup
 Base.metadata.create_all(bind=engine)
