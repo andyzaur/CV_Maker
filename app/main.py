@@ -11,6 +11,7 @@ load_dotenv()
 
 from app.database import Base, engine, get_db
 import app.models  # noqa: F401 — ensure models are registered with Base
+from app.models import Application, ApplicationStatus
 
 # Create all tables on startup
 Base.metadata.create_all(bind=engine)
@@ -27,10 +28,41 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # Jinja2 templates
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-app.state.templates = templates
 
 
 @app.get("/")
 def dashboard(request: Request, db: Session = Depends(get_db)):
-    stats = {"total": 0, "active": 0, "ghosted": 0, "interviews": 0}
+    total = db.query(Application).count()
+
+    active = (
+        db.query(Application)
+        .filter(
+            Application.status.in_([
+                ApplicationStatus.APPLIED,
+                ApplicationStatus.REPLIED,
+                ApplicationStatus.INTERVIEWING,
+            ])
+        )
+        .count()
+    )
+
+    ghosted = (
+        db.query(Application)
+        .filter(Application.status == ApplicationStatus.GHOSTED)
+        .count()
+    )
+
+    interviews = (
+        db.query(Application)
+        .filter(Application.status == ApplicationStatus.INTERVIEWING)
+        .count()
+    )
+
+    stats = {
+        "total": total,
+        "active": active,
+        "ghosted": ghosted,
+        "interviews": interviews,
+    }
+
     return templates.TemplateResponse(request, "dashboard.html", {"stats": stats})
