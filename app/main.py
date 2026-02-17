@@ -47,6 +47,9 @@ app.include_router(applications_router)
 from app.routes.cv_builder import router as cv_builder_router
 app.include_router(cv_builder_router)
 
+from app.routes.cover_letters import router as cover_letters_router
+app.include_router(cover_letters_router)
+
 
 @app.get("/")
 def dashboard(request: Request, db: Session = Depends(get_db)):

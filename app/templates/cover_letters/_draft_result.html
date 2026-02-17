@@ -1,0 +1,12 @@
+{# app/templates/cover_letters/_draft_result.html #}
+<div class="bg-white border border-purple-200 rounded-lg p-4 space-y-4">
+  <h3 class="font-semibold text-purple-900">Generated Draft</h3>
+  <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+    <pre class="whitespace-pre-wrap text-sm text-gray-800 font-mono leading-relaxed" id="drafted-text">{{ drafted_text }}</pre>
+  </div>
+  <button type="button"
+          onclick="document.getElementById('content').value = document.getElementById('drafted-text').textContent;"
+          class="inline-flex items-center px-4 py-2 text-sm font-medium text-purple-700 bg-purple-100 border border-purple-300 rounded-lg hover:bg-purple-200">
+    Use this draft
+  </button>
+</div>

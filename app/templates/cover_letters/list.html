@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Cover Letters{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">Cover Letters</h1>
+    <a href="/cover-letters/new"
+       class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 transition-colors">
+      + New Cover Letter
+    </a>
+  </div>
+
+  {% if cover_letters %}
+  <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Linked Application</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+          <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        {% for cl in cover_letters %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-6 py-4 whitespace-nowrap">
+            <span class="text-sm font-medium text-gray-900">{{ cl.name }}</span>
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+            {% if cl.application_id and cl.application_id in app_map %}
+              {{ app_map[cl.application_id].company }} — {{ app_map[cl.application_id].role }}
+            {% else %}
+              <span class="text-gray-400">None</span>
+            {% endif %}
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+            {{ cl.created_at.strftime("%Y-%m-%d") if cl.created_at else "—" }}
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+            <a href="/cover-letters/{{ cl.id }}"
+               class="text-blue-600 hover:text-blue-800 font-medium">Edit</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-12 bg-white border border-gray-200 rounded-xl">
+    <p class="text-gray-500 mb-4">No cover letters yet.</p>
+    <a href="/cover-letters/new"
+       class="text-blue-600 hover:text-blue-800 font-medium">Create your first cover letter</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
