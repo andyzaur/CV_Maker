@@ -1,18 +1,15 @@
 <div id="projects-panel">
   <h3 class="text-lg font-semibold mb-3">Projects</h3>
 
+  {% if highlight_projects or other_projects %}
   <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2">Highlights</h4>
   {% for project in highlight_projects %}
   <label class="flex items-center gap-2 mb-2 p-2 bg-white rounded border hover:bg-gray-50 cursor-pointer">
-    <input type="checkbox" name="project_ids" value="{{ project.id }}"
-           {% if project.id in included_ids %}checked{% endif %}
-           hx-post="/cv-variants/{{ variant.id }}/projects"
-           hx-trigger="change"
-           hx-include="#projects-panel [name='project_ids']"
-           hx-target="#projects-panel"
-           hx-swap="outerHTML"
-           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-    <span class="font-medium">{{ project.name }}</span>
+    <input type="checkbox" name="project_ids" value="{{ project.id }}" {% if project.id in included_ids %}checked{%
+      endif %} hx-post="/cv-variants/{{ variant.id }}/projects" hx-trigger="change"
+      hx-include="#projects-panel [name='project_ids']" hx-target="#projects-panel" hx-swap="outerHTML"
+      class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+    <span class="font-medium text-sm">{{ project.name }}</span>
     <span class="text-xs text-gray-400 ml-auto">{{ project.tech }}</span>
   </label>
   {% endfor %}
@@ -20,16 +17,37 @@
   <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2 mt-4">Other Projects</h4>
   {% for project in other_projects %}
   <label class="flex items-center gap-2 mb-2 p-2 bg-white rounded border hover:bg-gray-50 cursor-pointer">
-    <input type="checkbox" name="project_ids" value="{{ project.id }}"
-           {% if project.id in included_ids %}checked{% endif %}
-           hx-post="/cv-variants/{{ variant.id }}/projects"
-           hx-trigger="change"
-           hx-include="#projects-panel [name='project_ids']"
-           hx-target="#projects-panel"
-           hx-swap="outerHTML"
-           class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-    <span class="font-medium">{{ project.name }}</span>
+    <input type="checkbox" name="project_ids" value="{{ project.id }}" {% if project.id in included_ids %}checked{%
+      endif %} hx-post="/cv-variants/{{ variant.id }}/projects" hx-trigger="change"
+      hx-include="#projects-panel [name='project_ids']" hx-target="#projects-panel" hx-swap="outerHTML"
+      class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+    <span class="font-medium text-sm">{{ project.name }}</span>
     <span class="text-xs text-gray-400 ml-auto">{{ project.tech }}</span>
   </label>
   {% endfor %}
+  {% else %}
+  <p class="text-sm text-gray-400 mb-3">No projects yet. Add your first project below.</p>
+  {% endif %}
+
+  <!-- Add project form -->
+  <details class="mt-3 border rounded bg-white">
+    <summary class="px-3 py-2 text-sm font-medium text-blue-600 cursor-pointer hover:bg-blue-50">+ Add Project</summary>
+    <form hx-post="/projects" hx-target="#projects-panel" hx-swap="outerHTML" class="p-3 space-y-2 border-t">
+      <input type="hidden" name="variant_id" value="{{ variant.id }}">
+      <input type="text" name="name" required placeholder="Project name"
+        class="w-full text-sm rounded border border-gray-300 px-2 py-1.5">
+      <input type="text" name="tech" placeholder="Tech (e.g. Python, React)"
+        class="w-full text-sm rounded border border-gray-300 px-2 py-1.5">
+      <textarea name="description" rows="2" placeholder="Brief description..."
+        class="w-full text-sm rounded border border-gray-300 px-2 py-1.5"></textarea>
+      <input type="text" name="github_url" placeholder="GitHub URL (optional)"
+        class="w-full text-sm rounded border border-gray-300 px-2 py-1.5">
+      <label class="flex items-center gap-2 text-sm text-gray-600">
+        <input type="checkbox" name="is_highlight" value="true" class="rounded border-gray-300 text-blue-600">
+        Highlight project
+      </label>
+      <button type="submit" class="w-full text-sm bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700">Add
+        Project</button>
+    </form>
+  </details>
 </div>

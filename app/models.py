@@ -1,5 +1,5 @@
 import enum
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 
 from sqlalchemy import (
     Column,
@@ -64,7 +64,7 @@ class CVVariant(Base):
     skills_overrides = Column(JSON)
     tex_path = Column(String)
     pdf_path = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class Project(Base):
@@ -113,8 +113,8 @@ class CoverLetter(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
     content = Column(Text)
-    application_id = Column(Integer, ForeignKey("applications.id"), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    application_id = Column(Integer, ForeignKey("applications.id", use_alter=True), nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class Settings(Base):

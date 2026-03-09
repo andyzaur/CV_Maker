@@ -174,7 +174,8 @@
 \noindent
 <% set skill_cats = skills.keys() | list %>
 <% for cat in skill_cats %>
-\begin{minipage}[t]{<< '%.2f' | format(0.96 / skill_cats|length) >>>\textwidth}\raggedright
+<% set col_width = '%.2f' | format(0.96 / skill_cats|length) %>
+\begin{minipage}[t]{<< col_width >>\textwidth}\raggedright
 \textbf{<< cat >>}\\
 <% for skill in skills[cat] %>
 << skill >><% if not loop.last %>\\<% endif %>

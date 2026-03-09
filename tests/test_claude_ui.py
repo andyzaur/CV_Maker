@@ -62,7 +62,7 @@ def test_analyze_nonexistent_application(client):
 
 
 def test_analyze_no_job_description(client, db_session):
-    """POST /applications/{id}/analyze with empty job_description returns 400."""
+    """POST /applications/{id}/analyze with empty job_description returns friendly HTML."""
     application = Application(
         company="Empty Corp",
         role="Role",
@@ -74,7 +74,8 @@ def test_analyze_no_job_description(client, db_session):
     db_session.refresh(application)
 
     response = client.post(f"/applications/{application.id}/analyze")
-    assert response.status_code == 400
+    assert response.status_code == 200
+    assert "No job description" in response.text
 
 
 def test_cv_variant_summary_update(client, db_session):

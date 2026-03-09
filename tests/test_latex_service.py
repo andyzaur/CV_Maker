@@ -236,10 +236,11 @@ class TestRenderTex:
 # ====================== generate_pdf ======================
 
 class TestGeneratePdf:
+    @patch("app.services.latex_service.shutil.which", return_value="/usr/local/bin/tectonic")
     @patch("app.services.latex_service.subprocess.run")
     @patch("builtins.open", new_callable=mock_open)
     @patch("os.makedirs")
-    def test_success(self, mock_mkdirs, mock_file, mock_run, sample_data):
+    def test_success(self, mock_mkdirs, mock_file, mock_run, mock_which, sample_data):
         variant, projects, experiences = sample_data
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -263,7 +264,7 @@ class TestGeneratePdf:
 
         mock_run.assert_called_once()
         call_args = mock_run.call_args
-        assert call_args[0][0][0] == "/opt/homebrew/bin/tectonic"
+        assert call_args[0][0][0] == "/usr/local/bin/tectonic"
 
     @patch("app.services.latex_service.subprocess.run")
     @patch("builtins.open", new_callable=mock_open)

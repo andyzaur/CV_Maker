@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 
 import anthropic
+from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -13,8 +14,6 @@ from app.database import get_db
 from app.models import Application, CoverLetter, CVVariant, Experience
 
 router = APIRouter()
-
-anthropic_client = anthropic.Anthropic(api_key=os.getenv("CLAUDE_API_KEY", ""))
 
 
 def _templates(request: Request):
@@ -141,7 +140,13 @@ CANDIDATE EXPERIENCE:
 
 Write a 3-paragraph cover letter: opening (why this role/company), middle (relevant experience and skills), closing (call to action). Be specific to the job description. Do not use generic phrases. Output only the cover letter text."""
 
-    response = anthropic_client.messages.create(
+    load_dotenv()  # Re-read .env in case key was updated via Settings
+    api_key = os.getenv("CLAUDE_API_KEY", "")
+    if not api_key:
+        raise HTTPException(status_code=400, detail="Claude API key not configured. Set it in Settings.")
+
+    client = anthropic.Anthropic(api_key=api_key)
+    response = client.messages.create(
         model="claude-sonnet-4-6",
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
@@ -157,3 +162,23 @@ Write a 3-paragraph cover letter: opening (why this role/company), middle (relev
             "cover_letter": cl,
         },
     )
+
+
+@router.delete("/cover-letters/{cover_letter_id}", response_class=HTMLResponse)
+def delete_cover_letter(
+    cover_letter_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    cl = db.query(CoverLetter).filter(CoverLetter.id == cover_letter_id).first()
+    if not cl:
+        raise HTTPException(status_code=404, detail="Cover letter not found")
+
+    # Unlink applications that reference this cover letter
+    db.query(Application).filter(Application.cover_letter_id == cover_letter_id).update(
+        {"cover_letter_id": None}
+    )
+    db.delete(cl)
+    db.commit()
+
+    return HTMLResponse(headers={"HX-Redirect": "/cover-letters"}, content="")

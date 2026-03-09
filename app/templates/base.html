@@ -1,39 +1,67 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}CV Maker{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <link rel="stylesheet" href="/static/app.css">
 </head>
+
 <body class="bg-gray-50 min-h-screen">
     <div class="flex min-h-screen">
+
+        <!-- Mobile hamburger -->
+        <button id="sidebar-toggle"
+            class="fixed top-4 left-4 z-50 lg:hidden p-2 rounded-md bg-slate-800 text-white shadow-lg"
+            onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+
+        <!-- Sidebar overlay (mobile) -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-30 lg:hidden hidden"
+            onclick="document.getElementById('sidebar').classList.add('-translate-x-full'); this.classList.add('hidden')">
+        </div>
+
         <!-- Sidebar -->
-        <aside class="w-64 bg-slate-800 text-white flex-shrink-0 fixed h-full">
+        <aside id="sidebar" class="w-64 bg-slate-800 text-white flex-shrink-0 fixed h-full z-40
+                      transition-transform duration-200 ease-in-out
+                      -translate-x-full lg:translate-x-0">
             <div class="p-6">
                 <h1 class="text-xl font-bold tracking-tight">CV Maker</h1>
                 <p class="text-slate-400 text-sm mt-1">Job Application Tracker</p>
             </div>
             <nav class="mt-2">
                 {% set nav_items = [
-                    ("/", "Dashboard", "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"),
-                    ("/applications", "Applications", "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"),
-                    ("/cv-builder", "CV Builder", "M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"),
-                    ("/cover-letters", "Cover Letters", "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"),
-                    ("/settings", "Settings", "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"),
+                ("/", "Dashboard", "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4
+                0h4"),
+                ("/applications", "Applications", "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9
+                5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"),
+                ("/cv-builder", "CV Builder", "M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0
+                01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"),
+                ("/cover-letters", "Cover Letters", "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0
+                00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"),
+                ("/settings", "Settings", "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573
+                1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724
+                0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35
+                0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0
+                00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31
+                2.37-2.37.996.608 2.296.07 2.572-1.065z"),
                 ] %}
                 {% for href, label, icon_path in nav_items %}
-                <a href="{{ href }}"
-                   class="flex items-center px-6 py-3 text-sm font-medium transition-colors
+                <a href="{{ href }}" class="flex items-center px-6 py-3 text-sm font-medium transition-colors
                           {% if request.url.path == href %}
                               bg-slate-700 text-white border-r-2 border-blue-400
                           {% else %}
                               text-slate-300 hover:bg-slate-700 hover:text-white
                           {% endif %}">
                     <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icon_path }}"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icon_path }}" />
                     </svg>
                     {{ label }}
                 </a>
@@ -42,9 +70,69 @@
         </aside>
 
         <!-- Main content -->
-        <main class="flex-1 ml-64 p-8">
+        <main class="flex-1 lg:ml-64 p-8 pt-16 lg:pt-8">
             {% block content %}{% endblock %}
         </main>
     </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+    <script>
+        // Sidebar: show overlay when sidebar is visible on mobile
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const observer = new MutationObserver(() => {
+            if (!sidebar.classList.contains('-translate-x-full')) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        });
+        observer.observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+
+        // Toast helper
+        function showToast(message, type = 'success') {
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500',
+            };
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${colors[type] || colors.info} transform transition-all duration-300 translate-x-full opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Auto-fire toast on HTMX afterSwap for status updates
+        document.body.addEventListener('htmx:afterSwap', function (evt) {
+            const trigger = evt.detail.requestConfig?.triggeringEvent?.target;
+            if (trigger && trigger.tagName === 'SELECT' && trigger.name === 'status') {
+                showToast('Status updated');
+            }
+        });
+
+        // Fire toast on HTMX afterOnLoad for generate/analyze results
+        document.body.addEventListener('htmx:afterOnLoad', function (evt) {
+            const target = evt.detail.target;
+            if (target && target.id === 'generate-result') {
+                const html = evt.detail.xhr.responseText;
+                if (html.includes('bg-green-50') || html.includes('success')) {
+                    showToast('PDF generated!');
+                } else if (html.includes('bg-red-50')) {
+                    showToast('Generation failed', 'error');
+                }
+            }
+        });
+    </script>
 </body>
+
 </html>

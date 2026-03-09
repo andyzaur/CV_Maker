@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,30 @@ _env = jinja2.Environment(
     comment_end_string="#>",
     autoescape=False,
 )
+
+
+def _sanitize_latex(text: str) -> str:
+    """Escape LaTeX special characters to prevent injection and compilation errors."""
+    if not isinstance(text, str):
+        return str(text)
+    replacements = [
+        ("\\", r"\textbackslash{}"),
+        ("&", r"\&"),
+        ("%", r"\%"),
+        ("$", r"\$"),
+        ("#", r"\#"),
+        ("_", r"\_"),
+        ("{", r"\{"),
+        ("}", r"\}"),
+        ("~", r"\textasciitilde{}"),
+        ("^", r"\textasciicircum{}"),
+    ]
+    for char, escaped in replacements:
+        text = text.replace(char, escaped)
+    return text
+
+
+_env.filters["latex_escape"] = _sanitize_latex
 
 # Default skills used when a variant has no skills_overrides
 DEFAULT_SKILLS: dict[str, list[str]] = {
@@ -131,6 +156,7 @@ def generate_pdf(
     all_projects: list[Project],
     all_experiences: list[Experience],
     output_dir: str = "data/generated",
+    compiler: str = "tectonic",
 ) -> dict[str, Any]:
     """
     Render a .tex template, write it to disk, compile with tectonic,
@@ -153,8 +179,9 @@ def generate_pdf(
         f.write(tex_content)
 
     try:
+        compiler_path = shutil.which(compiler) or compiler
         result = subprocess.run(
-            ["/opt/homebrew/bin/tectonic", "--outdir", output_dir, tex_path],
+            [compiler_path, "--outdir", output_dir, tex_path],
             capture_output=True,
             text=True,
             timeout=60,

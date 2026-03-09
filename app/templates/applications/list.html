@@ -5,13 +5,45 @@
 
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 py-8">
-  <div class="flex justify-between items-center mb-6">
+  <div class="flex justify-between items-center mb-4">
     <h1 class="text-2xl font-bold text-gray-900">Applications</h1>
     <a href="/applications/new"
-       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
+      class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
       + New Application
     </a>
   </div>
+
+  <!-- Filter / Sort / Search toolbar -->
+  <form method="get" action="/applications" class="mb-4 flex flex-wrap items-center gap-3">
+    <div class="flex items-center gap-2">
+      <label class="text-sm font-medium text-gray-600">Status:</label>
+      <select name="status" onchange="this.form.submit()"
+        class="text-sm border border-gray-300 rounded-md px-2 py-1.5 bg-white">
+        <option value="">All</option>
+        {% for s in statuses %}
+        <option value="{{ s.value }}" {% if current_status==s.value %}selected{% endif %}>
+          {{ s.value | capitalize }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="flex items-center gap-2">
+      <label class="text-sm font-medium text-gray-600">Sort:</label>
+      <select name="sort" onchange="this.form.submit()"
+        class="text-sm border border-gray-300 rounded-md px-2 py-1.5 bg-white">
+        <option value="date" {% if current_sort=="date" %}selected{% endif %}>Date</option>
+        <option value="match" {% if current_sort=="match" %}selected{% endif %}>Match %</option>
+        <option value="company" {% if current_sort=="company" %}selected{% endif %}>Company</option>
+      </select>
+    </div>
+    <div class="flex-1 max-w-xs">
+      <input type="text" name="q" value="{{ current_q }}" placeholder="Search company or role..."
+        class="w-full text-sm border border-gray-300 rounded-md px-3 py-1.5 focus:ring-indigo-500 focus:border-indigo-500">
+    </div>
+    {% if current_q %}
+    <a href="/applications" class="text-xs text-gray-500 hover:text-gray-700">Clear</a>
+    {% endif %}
+  </form>
 
   {% if applications %}
   <div class="overflow-x-auto bg-white shadow rounded-lg">
@@ -37,14 +69,11 @@
           </td>
           <td class="px-4 py-3 text-sm text-gray-700">{{ item.app.role }}</td>
           <td class="px-4 py-3" id="status-badge-{{ item.app.id }}">
-            <select
-              hx-post="/applications/{{ item.app.id }}/status"
-              hx-target="#status-badge-{{ item.app.id }}"
-              hx-swap="outerHTML"
-              name="status"
+            <select hx-post="/applications/{{ item.app.id }}/status" hx-target="#status-badge-{{ item.app.id }}"
+              hx-swap="outerHTML" name="status"
               class="text-xs font-semibold rounded-full px-2 py-1 border-0 bg-{{ item.status_color }}-100 text-{{ item.status_color }}-800 cursor-pointer">
               {% for s in statuses %}
-              <option value="{{ s.value }}" {% if s == item.app.status %}selected{% endif %}>
+              <option value="{{ s.value }}" {% if s==item.app.status %}selected{% endif %}>
                 {{ s.value | capitalize }}
               </option>
               {% endfor %}
@@ -53,28 +82,30 @@
           <td class="px-4 py-3 text-sm text-gray-600">
             {{ item.app.applied_date.strftime('%Y-%m-%d') if item.app.applied_date else '—' }}
           </td>
-          <td class="px-4 py-3 text-sm {% if item.is_stale %}text-red-600 font-semibold{% else %}text-gray-600{% endif %}">
+          <td
+            class="px-4 py-3 text-sm {% if item.is_stale %}text-red-600 font-semibold{% else %}text-gray-600{% endif %}">
             {% if item.days_since_activity is not none %}
-              {{ item.days_since_activity }}d ago
+            {{ item.days_since_activity }}d ago
             {% else %}
-              —
+            —
             {% endif %}
           </td>
           <td class="px-4 py-3 text-sm">
             {% if item.app.match_pct is not none %}
-              <span class="{% if item.app.match_pct >= 70 %}text-green-700{% elif item.app.match_pct >= 40 %}text-amber-600{% else %}text-red-600{% endif %} font-semibold">
-                {{ item.app.match_pct }}%
-              </span>
+            <span
+              class="{% if item.app.match_pct >= 70 %}text-green-700{% elif item.app.match_pct >= 40 %}text-amber-600{% else %}text-red-600{% endif %} font-semibold">
+              {{ item.app.match_pct }}%
+            </span>
             {% else %}
-              —
+            —
             {% endif %}
           </td>
           <td class="px-4 py-3 text-sm">
             {% if item.app.job_url %}
-              <a href="{{ item.app.job_url }}" target="_blank" rel="noopener"
-                 class="text-indigo-500 hover:underline">View</a>
+            <a href="{{ item.app.job_url }}" target="_blank" rel="noopener"
+              class="text-indigo-500 hover:underline">View</a>
             {% else %}
-              —
+            —
             {% endif %}
           </td>
         </tr>
@@ -86,7 +117,7 @@
   <div class="text-center py-12 bg-white shadow rounded-lg">
     <p class="text-gray-500 mb-4">No applications yet.</p>
     <a href="/applications/new"
-       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
+      class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
       Create your first application
     </a>
   </div>

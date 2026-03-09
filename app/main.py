@@ -41,7 +41,7 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.state.templates = templates
 
 # Register routers
-from app.routes.applications import router as applications_router
+from app.routes.applications import router as applications_router, STATUS_COLORS
 app.include_router(applications_router)
 
 from app.routes.cv_builder import router as cv_builder_router
@@ -89,4 +89,12 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         "interviews": interviews,
     }
 
-    return templates.TemplateResponse(request, "dashboard.html", {"stats": stats})
+    recent_apps = (
+        db.query(Application)
+        .filter(Application.last_activity_date.isnot(None))
+        .order_by(Application.last_activity_date.desc())
+        .limit(10)
+        .all()
+    )
+
+    return templates.TemplateResponse(request, "dashboard.html", {"stats": stats, "recent_apps": recent_apps, "status_colors": STATUS_COLORS})

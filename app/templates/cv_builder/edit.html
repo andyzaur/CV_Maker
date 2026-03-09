@@ -7,45 +7,42 @@
       <h1 class="text-2xl font-bold">{{ variant.name }}</h1>
       <p class="text-sm text-gray-500">Template: {{ variant.base_template | replace("_", " ") | title }}</p>
     </div>
-    <a href="/cv-builder" class="text-sm text-gray-500 hover:text-gray-700">&larr; Back to variants</a>
+    <div class="flex items-center gap-4">
+      <a href="/cv-builder" class="text-sm text-gray-500 hover:text-gray-700">&larr; Back to variants</a>
+      <button hx-delete="/cv-variants/{{ variant.id }}"
+        hx-confirm="Delete this CV variant? Any applications linked to it will be unlinked."
+        class="text-sm text-red-500 hover:text-red-700 font-medium">Delete</button>
+    </div>
   </div>
 
   <!-- Summary -->
   <div class="mb-6 bg-white rounded-lg border p-4">
     <h3 class="text-lg font-semibold mb-2">Summary</h3>
-    <form hx-post="/cv-variants/{{ variant.id }}" hx-target="this" hx-swap="outerHTML">
-      <input type="hidden" name="name" value="{{ variant.name }}">
-      <input type="hidden" name="base_template" value="{{ variant.base_template }}">
-      <textarea name="summary" rows="4"
-                class="w-full rounded border border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">{{ variant.summary or "" }}</textarea>
-      <button type="submit"
-              class="mt-2 bg-blue-600 text-white px-3 py-1.5 rounded text-sm hover:bg-blue-700">Save summary</button>
+    <form hx-post="/cv-variants/{{ variant.id }}/summary" hx-target="#summary-field" hx-swap="innerHTML">
+      <div id="summary-field">
+        <textarea name="summary" rows="4"
+          class="w-full rounded border border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">{{ variant.summary or "" }}</textarea>
+      </div>
+      <button type="submit" class="mt-2 bg-blue-600 text-white px-3 py-1.5 rounded text-sm hover:bg-blue-700">Save
+        summary</button>
     </form>
   </div>
 
   <!-- Three-panel editor -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
     <div class="bg-gray-50 rounded-lg border p-4">
-      <div id="projects-panel"
-           hx-get="/cv-variants/{{ variant.id }}/projects"
-           hx-trigger="load"
-           hx-swap="outerHTML">
+      <div id="projects-panel" hx-get="/cv-variants/{{ variant.id }}/projects" hx-trigger="load" hx-swap="outerHTML">
         <p class="text-gray-400 text-sm">Loading projects...</p>
       </div>
     </div>
     <div class="bg-gray-50 rounded-lg border p-4">
-      <div id="experience-panel"
-           hx-get="/cv-variants/{{ variant.id }}/experiences"
-           hx-trigger="load"
-           hx-swap="outerHTML">
+      <div id="experience-panel" hx-get="/cv-variants/{{ variant.id }}/experiences" hx-trigger="load"
+        hx-swap="outerHTML">
         <p class="text-gray-400 text-sm">Loading experiences...</p>
       </div>
     </div>
     <div class="bg-gray-50 rounded-lg border p-4">
-      <div id="skills-panel"
-           hx-get="/cv-variants/{{ variant.id }}/skills"
-           hx-trigger="load"
-           hx-swap="outerHTML">
+      <div id="skills-panel" hx-get="/cv-variants/{{ variant.id }}/skills" hx-trigger="load" hx-swap="outerHTML">
         <p class="text-gray-400 text-sm">Loading skills...</p>
       </div>
     </div>
@@ -57,20 +54,17 @@
       <div class="flex-1">
         <label class="block text-sm font-medium text-gray-700 mb-1">Company</label>
         <input type="text" id="gen-company" name="company" placeholder="Company name"
-               class="w-full rounded border border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">
+          class="w-full rounded border border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">
       </div>
       <div class="flex-1">
         <label class="block text-sm font-medium text-gray-700 mb-1">Role</label>
         <input type="text" id="gen-role" name="role" placeholder="Role title"
-               class="w-full rounded border border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">
+          class="w-full rounded border border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">
       </div>
       <div class="self-end">
-        <button hx-post="/cv-variants/{{ variant.id }}/generate"
-                hx-target="#generate-result"
-                hx-swap="innerHTML"
-                hx-include="#gen-company, #gen-role"
-                hx-indicator="#generate-spinner"
-                class="bg-green-600 text-white px-5 py-2 rounded hover:bg-green-700 text-sm font-medium">
+        <button hx-post="/cv-variants/{{ variant.id }}/generate" hx-target="#generate-result" hx-swap="innerHTML"
+          hx-include="#gen-company, #gen-role" hx-indicator="#generate-spinner"
+          class="bg-green-600 text-white px-5 py-2 rounded hover:bg-green-700 text-sm font-medium">
           Generate PDF
         </button>
       </div>

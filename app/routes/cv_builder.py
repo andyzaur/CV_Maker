@@ -12,7 +12,7 @@ from markupsafe import escape
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import CVVariant, Experience, Project
+from app.models import CVVariant, Experience, Project, Settings
 from app.services.latex_service import DEFAULT_SKILLS, generate_pdf
 
 router = APIRouter()
@@ -147,6 +147,62 @@ def get_projects(variant_id: int, request: Request, db: Session = Depends(get_db
     )
 
 
+@router.post("/projects", response_class=HTMLResponse)
+def create_project(
+    request: Request,
+    variant_id: int = Form(...),
+    name: str = Form(...),
+    tech: str = Form(""),
+    description: str = Form(""),
+    github_url: str = Form(""),
+    is_highlight: bool = Form(False),
+    db: Session = Depends(get_db),
+):
+    project = Project(
+        name=name.strip(),
+        tech=tech.strip() or None,
+        description=description.strip() or None,
+        github_url=github_url.strip() or None,
+        is_highlight=is_highlight,
+        sort_order=db.query(Project).count() + 1,
+    )
+    db.add(project)
+    db.flush()
+
+    # Auto-include in the current variant
+    variant = db.query(CVVariant).filter(CVVariant.id == variant_id).first()
+    if variant:
+        ids = list(variant.included_project_ids or [])
+        ids.append(project.id)
+        variant.included_project_ids = ids
+
+    db.commit()
+    return get_projects(variant_id, request, db)
+
+
+@router.delete("/projects/{project_id}", response_class=HTMLResponse)
+def delete_project(
+    project_id: int,
+    request: Request,
+    variant_id: int = 0,
+    db: Session = Depends(get_db),
+):
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    # Remove from all variants' included_project_ids
+    for v in db.query(CVVariant).all():
+        if v.included_project_ids and project_id in v.included_project_ids:
+            v.included_project_ids = [i for i in v.included_project_ids if i != project_id]
+
+    db.delete(project)
+    db.commit()
+    if variant_id:
+        return get_projects(variant_id, request, db)
+    return HTMLResponse("")
+
+
 @router.post("/cv-variants/{variant_id}/projects", response_class=HTMLResponse)
 def update_projects(
     variant_id: int,
@@ -185,6 +241,62 @@ def get_experiences(variant_id: int, request: Request, db: Session = Depends(get
             "overrides": overrides,
         },
     )
+
+
+@router.post("/experiences", response_class=HTMLResponse)
+def create_experience(
+    request: Request,
+    variant_id: int = Form(...),
+    role: str = Form(...),
+    company: str = Form(...),
+    company_url: str = Form(""),
+    start_date: str = Form(""),
+    end_date: str = Form(""),
+    location: str = Form(""),
+    section: str = Form("experience"),
+    default_bullets: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    bullets = [b.strip() for b in default_bullets.split("\n") if b.strip()] if default_bullets.strip() else []
+    exp = Experience(
+        role=role.strip(),
+        company=company.strip(),
+        company_url=company_url.strip() or None,
+        start_date=start_date.strip() or None,
+        end_date=end_date.strip() or None,
+        location=location.strip() or None,
+        section=section,
+        default_bullets=bullets,
+        sort_order=db.query(Experience).count() + 1,
+    )
+    db.add(exp)
+    db.commit()
+    return get_experiences(variant_id, request, db)
+
+
+@router.delete("/experiences/{exp_id}", response_class=HTMLResponse)
+def delete_experience(
+    exp_id: int,
+    request: Request,
+    variant_id: int = 0,
+    db: Session = Depends(get_db),
+):
+    exp = db.query(Experience).filter(Experience.id == exp_id).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="Experience not found")
+
+    # Remove overrides referencing this experience from all variants
+    for v in db.query(CVVariant).all():
+        if v.experience_overrides and str(exp_id) in v.experience_overrides:
+            overrides = dict(v.experience_overrides)
+            overrides.pop(str(exp_id), None)
+            v.experience_overrides = overrides
+
+    db.delete(exp)
+    db.commit()
+    if variant_id:
+        return get_experiences(variant_id, request, db)
+    return HTMLResponse("")
 
 
 @router.post(
@@ -286,12 +398,17 @@ def generate(
     all_projects = db.query(Project).order_by(Project.sort_order).all()
     all_experiences = db.query(Experience).order_by(Experience.sort_order).all()
 
+    # Read compiler from settings
+    compiler_setting = db.query(Settings).filter_by(key="latex_compiler").first()
+    compiler = compiler_setting.value if compiler_setting else "tectonic"
+
     result = generate_pdf(
         variant=variant,
         application_company=company,
         application_role=role,
         all_projects=all_projects,
         all_experiences=all_experiences,
+        compiler=compiler,
     )
 
     if result["success"]:
@@ -335,3 +452,25 @@ def update_variant_summary(
         f' focus:ring-blue-500 focus:border-blue-500">'
         f'{escape(variant.summary or "")}</textarea>'
     )
+
+
+@router.delete("/cv-variants/{variant_id}", response_class=HTMLResponse)
+def delete_variant(
+    variant_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    from app.models import Application
+
+    variant = db.query(CVVariant).filter(CVVariant.id == variant_id).first()
+    if not variant:
+        raise HTTPException(status_code=404, detail="CV variant not found")
+
+    # Unlink applications that reference this variant
+    db.query(Application).filter(Application.cv_variant_id == variant_id).update(
+        {"cv_variant_id": None}
+    )
+    db.delete(variant)
+    db.commit()
+
+    return HTMLResponse(headers={"HX-Redirect": "/cv-builder"}, content="")

@@ -5,9 +5,9 @@
     <div class="flex items-center justify-between mb-8">
         <h1 class="text-3xl font-bold text-gray-900">Dashboard</h1>
         <a href="/applications/new"
-           class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
             </svg>
             New Application
         </a>
@@ -20,7 +20,7 @@
                 <div class="p-3 bg-blue-50 rounded-lg">
                     <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
                 </div>
                 <div class="ml-4">
@@ -36,7 +36,7 @@
                 <div class="p-3 bg-green-50 rounded-lg">
                     <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                            d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                     </svg>
                 </div>
                 <div class="ml-4">
@@ -52,7 +52,7 @@
                 <div class="p-3 bg-red-50 rounded-lg">
                     <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                            d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                     </svg>
                 </div>
                 <div class="ml-4">
@@ -68,7 +68,7 @@
                 <div class="p-3 bg-purple-50 rounded-lg">
                     <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                 </div>
                 <div class="ml-4">
@@ -77,6 +77,39 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="mt-8">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">Recent Activity</h2>
+        {% if recent_apps %}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 divide-y divide-gray-100">
+            {% for app in recent_apps %}
+            <a href="/applications/{{ app.id }}" class="block px-5 py-3 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-{{ status_colors[app.status] }}-100 text-{{ status_colors[app.status] }}-800">
+                            {{ app.status.value | capitalize }}
+                        </span>
+                        <div>
+                            <span class="font-medium text-gray-900">{{ app.company }}</span>
+                            <span class="text-gray-400 mx-1">·</span>
+                            <span class="text-gray-600 text-sm">{{ app.role }}</span>
+                        </div>
+                    </div>
+                    <span class="text-xs text-gray-400">
+                        {% if app.last_activity_date %}{{ app.last_activity_date.strftime('%b %d') }}{% endif %}
+                    </span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8 bg-white rounded-xl shadow-sm border border-gray-200">
+            <p class="text-gray-400 text-sm">No activity yet. Create your first application to get started.</p>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

@@ -102,8 +102,12 @@ def test_draft_cover_letter_with_claude(client, db_session):
         content=[SimpleNamespace(text="Dear Hiring Manager,\n\nI am excited to apply for the Senior Dev role at Draft Corp.\n\nSincerely,\nCandidate")]
     )
 
-    with patch("app.routes.cover_letters.anthropic_client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+    with patch("app.routes.cover_letters.anthropic.Anthropic") as MockClient, \
+         patch("app.routes.cover_letters.os.getenv", return_value="test-api-key"), \
+         patch("app.routes.cover_letters.load_dotenv"):
+        mock_instance = MagicMock()
+        mock_instance.messages.create.return_value = mock_response
+        MockClient.return_value = mock_instance
         response = client.post(
             f"/cover-letters/{cl.id}/draft",
             data={

@@ -15,42 +15,44 @@
     <div>
       <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
       <input type="text" id="name" name="name" value="{{ cover_letter.name }}" required
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
     </div>
 
     <div>
       <label for="content" class="block text-sm font-medium text-gray-700 mb-1">Content</label>
       <div id="summary-field">
         <textarea id="content" name="content" rows="16"
-                  class="w-full border border-gray-300 rounded-lg p-3 font-mono text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">{{ cover_letter.content or "" }}</textarea>
+          class="w-full border border-gray-300 rounded-lg p-3 font-mono text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">{{ cover_letter.content or "" }}</textarea>
       </div>
     </div>
 
     <div class="flex gap-3">
       <button type="submit"
-              class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700">
+        class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700">
         Save
       </button>
       <a href="/cover-letters"
-         class="inline-flex items-center px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+        class="inline-flex items-center px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
         Cancel
       </a>
+      <button type="button" hx-delete="/cover-letters/{{ cover_letter.id }}"
+        hx-confirm="Delete this cover letter? Any applications linked to it will be unlinked."
+        class="inline-flex items-center px-6 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50">
+        Delete
+      </button>
     </div>
   </form>
 
   <!-- Draft with Claude section -->
   <div class="mt-10 bg-purple-50 border border-purple-200 rounded-xl p-6">
     <h2 class="text-lg font-bold text-purple-900 mb-4">Draft with Claude</h2>
-    <form hx-post="/cover-letters/{{ cover_letter.id }}/draft"
-          hx-target="#draft-result"
-          hx-swap="innerHTML"
-          hx-indicator="#draft-spinner"
-          class="space-y-4">
+    <form hx-post="/cover-letters/{{ cover_letter.id }}/draft" hx-target="#draft-result" hx-swap="innerHTML"
+      hx-indicator="#draft-spinner" class="space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label for="application_id" class="block text-sm font-medium text-purple-800 mb-1">Application</label>
           <select id="application_id" name="application_id" required
-                  class="w-full border border-purple-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-500">
+            class="w-full border border-purple-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-500">
             <option value="">Select an application...</option>
             {% for app in applications %}
             <option value="{{ app.id }}">{{ app.company }} — {{ app.role }}</option>
@@ -60,7 +62,7 @@
         <div>
           <label for="cv_variant_id" class="block text-sm font-medium text-purple-800 mb-1">CV Variant</label>
           <select id="cv_variant_id" name="cv_variant_id" required
-                  class="w-full border border-purple-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-500">
+            class="w-full border border-purple-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-500">
             <option value="">Select a CV variant...</option>
             {% for v in variants %}
             <option value="{{ v.id }}">{{ v.name }}</option>
@@ -70,11 +72,12 @@
       </div>
       <div class="flex items-center gap-3">
         <button type="submit"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-purple-600 border border-transparent rounded-lg hover:bg-purple-700">
+          class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-purple-600 border border-transparent rounded-lg hover:bg-purple-700">
           Generate Draft
         </button>
         <div id="draft-spinner" class="htmx-indicator text-sm text-purple-600">
-          <svg class="animate-spin inline-block w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <svg class="animate-spin inline-block w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none"
+            viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
           </svg>
@@ -91,16 +94,16 @@
     <div>
       <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
       <input type="text" id="name" name="name" required placeholder="e.g., Cover Letter — Acme Corp Backend Role"
-             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
     </div>
 
     <div class="flex gap-3">
       <button type="submit"
-              class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700">
+        class="inline-flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700">
         Create
       </button>
       <a href="/cover-letters"
-         class="inline-flex items-center px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+        class="inline-flex items-center px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
         Cancel
       </a>
     </div>

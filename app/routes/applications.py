@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.services.claude_service import analyze_job
-from app.models import Application, ApplicationStatus, Communication, Experience, Project
+from app.models import Application, ApplicationStatus, Communication, CoverLetter, CVVariant, Experience, Project
 
 router = APIRouter()
 
@@ -47,12 +47,40 @@ STATUS_COLORS = {
 
 
 @router.get("/applications", response_class=HTMLResponse)
-def list_applications(request: Request, db: Session = Depends(get_db)):
-    applications = (
-        db.query(Application)
-        .order_by(Application.applied_date.desc())
-        .all()
-    )
+def list_applications(
+    request: Request,
+    status: str = "",
+    sort: str = "date",
+    q: str = "",
+    db: Session = Depends(get_db),
+):
+    query = db.query(Application)
+
+    # Filter by status
+    if status:
+        try:
+            status_enum = ApplicationStatus(status)
+            query = query.filter(Application.status == status_enum)
+        except ValueError:
+            pass
+
+    # Search by company or role
+    if q.strip():
+        search_term = f"%{q.strip()}%"
+        query = query.filter(
+            (Application.company.ilike(search_term))
+            | (Application.role.ilike(search_term))
+        )
+
+    # Sort
+    if sort == "match":
+        query = query.order_by(Application.match_pct.desc().nullslast())
+    elif sort == "company":
+        query = query.order_by(Application.company.asc())
+    else:
+        query = query.order_by(Application.applied_date.desc())
+
+    applications = query.all()
 
     ghosting_threshold = _get_ghosting_threshold(db)
 
@@ -85,18 +113,25 @@ def list_applications(request: Request, db: Session = Depends(get_db)):
             "applications": app_data,
             "statuses": list(ApplicationStatus),
             "status_colors": STATUS_COLORS,
+            "current_status": status,
+            "current_sort": sort,
+            "current_q": q,
         },
     )
 
 
 @router.get("/applications/new", response_class=HTMLResponse)
-def new_application(request: Request):
+def new_application(request: Request, db: Session = Depends(get_db)):
+    all_cv_variants = db.query(CVVariant).all()
+    all_cover_letters = db.query(CoverLetter).all()
     return request.app.state.templates.TemplateResponse(
         request,
         "applications/form.html",
         {
             "application": None,
             "today": date.today().isoformat(),
+            "all_cv_variants": all_cv_variants,
+            "all_cover_letters": all_cover_letters,
         },
     )
 
@@ -110,6 +145,8 @@ def create_application(
     job_description: str = Form(""),
     applied_date: str = Form(""),
     notes: str = Form(""),
+    cv_variant_id: int = Form(0),
+    cover_letter_id: int = Form(0),
     db: Session = Depends(get_db),
 ):
     if not company.strip() or not role.strip():
@@ -131,6 +168,8 @@ def create_application(
         applied_date=parsed_date,
         last_activity_date=parsed_date or date.today(),
         notes=notes.strip() or None,
+        cv_variant_id=cv_variant_id if cv_variant_id else None,
+        cover_letter_id=cover_letter_id if cover_letter_id else None,
     )
     db.add(application)
     db.commit()
@@ -166,6 +205,10 @@ def get_application(
     terminal = ["offer", "rejected", "ghosted"]
     current_status = application.status.value
 
+    # Fetch all variants and cover letters for the linking dropdowns
+    all_cv_variants = db.query(CVVariant).all()
+    all_cover_letters = db.query(CoverLetter).all()
+
     return request.app.state.templates.TemplateResponse(
         request,
         "applications/detail.html",
@@ -178,6 +221,8 @@ def get_application(
             "pipeline": pipeline,
             "terminal": terminal,
             "current_status": current_status,
+            "all_cv_variants": all_cv_variants,
+            "all_cover_letters": all_cover_letters,
         },
     )
 
@@ -345,7 +390,11 @@ def analyze_application(application_id: int, request: Request, db: Session = Dep
         raise HTTPException(status_code=404, detail="Application not found")
 
     if not application.job_description or not application.job_description.strip():
-        raise HTTPException(status_code=400, detail="No job description to analyze")
+        return HTMLResponse(
+            '<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-4 text-sm">'
+            '<strong>No job description.</strong> Paste the job description in the detail above, then try again.'
+            '</div>'
+        )
 
     projects = db.query(Project).all()
     experiences = db.query(Experience).all()
@@ -368,7 +417,20 @@ def analyze_application(application_id: int, request: Request, db: Session = Dep
         "skills": {},
     }
 
-    result = analyze_job(application.job_description, cv_context)
+    try:
+        result = analyze_job(application.job_description, cv_context)
+    except ValueError as e:
+        return HTMLResponse(
+            f'<div class="bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 text-sm">'
+            f'<strong>Analysis failed:</strong> {e}'
+            f'</div>'
+        )
+    except Exception as e:
+        return HTMLResponse(
+            f'<div class="bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 text-sm">'
+            f'<strong>API error:</strong> {type(e).__name__}: {e}'
+            f'</div>'
+        )
 
     application.match_pct = result.get("match_pct")
     application.match_reasoning = result.get("match_reasoning")
@@ -383,3 +445,54 @@ def analyze_application(application_id: int, request: Request, db: Session = Dep
             "result": result,
         },
     )
+
+
+@router.post("/applications/{application_id}/link-cv", response_class=HTMLResponse)
+def link_cv(
+    application_id: int,
+    request: Request,
+    cv_variant_id: int = Form(...),
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    if cv_variant_id == 0:
+        application.cv_variant_id = None
+    else:
+        variant = db.query(CVVariant).filter(CVVariant.id == cv_variant_id).first()
+        if not variant:
+            raise HTTPException(status_code=404, detail="CV Variant not found")
+        application.cv_variant_id = variant.id
+
+    application.last_activity_date = date.today()
+    db.commit()
+
+    return RedirectResponse(url=f"/applications/{application_id}", status_code=303)
+
+
+@router.post("/applications/{application_id}/link-cover-letter", response_class=HTMLResponse)
+def link_cover_letter(
+    application_id: int,
+    request: Request,
+    cover_letter_id: int = Form(...),
+    db: Session = Depends(get_db),
+):
+    application = db.get(Application, application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    if cover_letter_id == 0:
+        application.cover_letter_id = None
+    else:
+        cl = db.query(CoverLetter).filter(CoverLetter.id == cover_letter_id).first()
+        if not cl:
+            raise HTTPException(status_code=404, detail="Cover letter not found")
+        application.cover_letter_id = cl.id
+
+    application.last_activity_date = date.today()
+    db.commit()
+
+    return RedirectResponse(url=f"/applications/{application_id}", status_code=303)
+
